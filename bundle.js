@@ -29540,208 +29540,402 @@ const LINES = [
     }
 ];
 const FONT = "'Noto Sans', Arial, sans-serif";
+const OUTLINE = '#2b2118';
 const clamp = {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp'
 };
-const Character = ({ x, y, active, frame, fps, activeSince, skin, shirt, headCover, kind, flip = false })=>{
-    const pop = active ? (0,esm/* .spring */.oz)({
-        frame: frame - activeSince,
-        fps,
-        config: {
-            damping: 14,
-            stiffness: 160,
-            mass: 0.7
-        }
-    }) : 0;
-    const scale = 1 + pop * 0.07;
-    const bob = Math.sin(frame / 9 + x) * (active ? 7 : 3);
-    const mouth = active ? 5 + Math.abs(Math.sin(frame * 0.85)) * 15 : 4;
-    const blink = frame % 96 < 4 ? 1.5 : 8;
-    const armAngle = active ? Math.sin(frame / 5) * 16 - 38 : 62;
+const Character = ({ x, groundY, active, frame, enterFrom, skin, shirt, headCover, kind, flip = false, glasses = false })=>{
+    // Puppet-style entrance: slide in from the side, then stay on stage.
+    const enter = (0,esm/* .interpolate */.GW)(frame, [
+        0,
+        24
+    ], [
+        enterFrom,
+        0
+    ], {
+        ...clamp,
+        easing: esm/* .Easing.bezier */.GS.bezier(0.22, 1, 0.36, 1)
+    });
+    // Limited animation: movements step every few frames instead of gliding.
+    const step = Math.floor(frame / 4);
+    const bob = active ? Math.abs(Math.sin(step * 0.9)) * -10 : Math.sin(step * 0.5 + x) * 3;
+    const headTilt = active ? Math.sin(step * 0.8) * 5 : Math.sin(step * 0.3 + x) * 2;
+    const armSwing = active ? Math.sin(step * 1.1) * 26 - 30 : 8;
+    const mouthOpen = active ? step % 2 === 0 ? 16 : 5 : 0;
+    const blink = frame % 110 < 5;
     return /*#__PURE__*/ (0,jsx_runtime.jsx)("div", {
         style: {
             position: 'absolute',
-            left: x - 190,
-            top: y + bob,
-            width: 380,
-            height: 560,
-            scale: String(scale),
-            translate: '0px 0px',
-            zIndex: active ? 6 : 4,
-            filter: active ? 'drop-shadow(0 18px 22px rgba(0,0,0,0.28))' : 'drop-shadow(0 10px 14px rgba(0,0,0,0.18))'
+            left: x - 180 + enter,
+            top: groundY - 660 + bob,
+            width: 360,
+            height: 660,
+            zIndex: kind === 'cap' ? 4 : 6
         },
         children: /*#__PURE__*/ (0,jsx_runtime.jsx)("svg", {
-            viewBox: "0 0 380 560",
-            width: "380",
-            height: "560",
+            viewBox: "0 0 360 660",
+            width: "360",
+            height: "660",
             children: /*#__PURE__*/ (0,jsx_runtime.jsxs)("g", {
-                transform: flip ? 'translate(380 0) scale(-1 1)' : undefined,
+                transform: flip ? 'translate(360 0) scale(-1 1)' : undefined,
                 children: [
-                    /*#__PURE__*/ (0,jsx_runtime.jsxs)("g", {
-                        transform: `rotate(${armAngle} 292 330)`,
-                        children: [
-                            /*#__PURE__*/ (0,jsx_runtime.jsx)("line", {
-                                x1: "292",
-                                y1: "330",
-                                x2: "348",
-                                y2: "238",
-                                stroke: shirt,
-                                strokeWidth: "46",
-                                strokeLinecap: "round"
-                            }),
-                            /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
-                                cx: "350",
-                                cy: "232",
-                                r: "25",
-                                fill: skin
-                            })
-                        ]
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
+                        cx: "180",
+                        cy: "648",
+                        rx: "105",
+                        ry: "14",
+                        fill: "rgba(0,0,0,0.18)"
                     }),
                     /*#__PURE__*/ (0,jsx_runtime.jsx)("line", {
-                        x1: "88",
-                        y1: "330",
-                        x2: "42",
-                        y2: "438",
-                        stroke: shirt,
-                        strokeWidth: "46",
+                        x1: "150",
+                        y1: "520",
+                        x2: "138",
+                        y2: "632",
+                        stroke: skin,
+                        strokeWidth: "17",
+                        strokeLinecap: "round"
+                    }),
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)("line", {
+                        x1: "212",
+                        y1: "520",
+                        x2: "226",
+                        y2: "632",
+                        stroke: skin,
+                        strokeWidth: "17",
+                        strokeLinecap: "round"
+                    }),
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
+                        cx: "130",
+                        cy: "640",
+                        rx: "34",
+                        ry: "13",
+                        fill: "#343a40",
+                        stroke: OUTLINE,
+                        strokeWidth: "4"
+                    }),
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
+                        cx: "234",
+                        cy: "640",
+                        rx: "34",
+                        ry: "13",
+                        fill: "#343a40",
+                        stroke: OUTLINE,
+                        strokeWidth: "4"
+                    }),
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)("line", {
+                        x1: "112",
+                        y1: "392",
+                        x2: "58",
+                        y2: "500",
+                        stroke: skin,
+                        strokeWidth: "16",
                         strokeLinecap: "round"
                     }),
                     /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
-                        cx: "40",
-                        cy: "446",
-                        r: "24",
-                        fill: skin
+                        cx: "56",
+                        cy: "506",
+                        r: "15",
+                        fill: skin,
+                        stroke: OUTLINE,
+                        strokeWidth: "4"
                     }),
-                    /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
-                        d: "M70 560 L82 360 Q86 292 190 292 Q294 292 298 360 L310 560 Z",
-                        fill: shirt
-                    }),
-                    /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
-                        d: "M82 430 Q190 472 298 430 L304 560 L76 560 Z",
-                        fill: "rgba(255,255,255,0.16)"
-                    }),
-                    /*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
-                        x: "164",
-                        y: "238",
-                        width: "52",
-                        height: "72",
-                        rx: "22",
-                        fill: skin
+                    /*#__PURE__*/ (0,jsx_runtime.jsxs)("g", {
+                        transform: `rotate(${armSwing} 248 392)`,
+                        children: [
+                            /*#__PURE__*/ (0,jsx_runtime.jsx)("line", {
+                                x1: "248",
+                                y1: "392",
+                                x2: "308",
+                                y2: "486",
+                                stroke: skin,
+                                strokeWidth: "16",
+                                strokeLinecap: "round"
+                            }),
+                            /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
+                                cx: "312",
+                                cy: "492",
+                                r: "15",
+                                fill: skin,
+                                stroke: OUTLINE,
+                                strokeWidth: "4"
+                            })
+                        ]
                     }),
                     kind === 'hijab' ? /*#__PURE__*/ (0,jsx_runtime.jsxs)(jsx_runtime.Fragment, {
                         children: [
                             /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
-                                d: "M190 34 C96 34 58 112 62 206 C64 282 104 338 190 338 C276 338 316 282 318 206 C322 112 284 34 190 34 Z",
-                                fill: headCover
+                                d: "M104 540 L118 372 Q122 330 180 330 Q238 330 242 372 L256 540 Q180 562 104 540 Z",
+                                fill: shirt,
+                                stroke: OUTLINE,
+                                strokeWidth: "5"
                             }),
-                            /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
-                                cx: "190",
-                                cy: "178",
-                                rx: "86",
-                                ry: "104",
-                                fill: skin
+                            [
+                                [
+                                    150,
+                                    410
+                                ],
+                                [
+                                    205,
+                                    445
+                                ],
+                                [
+                                    158,
+                                    490
+                                ],
+                                [
+                                    218,
+                                    395
+                                ],
+                                [
+                                    185,
+                                    520
+                                ]
+                            ].map(([cx, cy], i)=>/*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
+                                    cx: cx,
+                                    cy: cy,
+                                    r: "11",
+                                    fill: "rgba(255,255,255,0.5)"
+                                }, i)),
+                            /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                                d: "M118 372 L84 430 L122 448 L132 396 Z",
+                                fill: shirt,
+                                stroke: OUTLINE,
+                                strokeWidth: "5"
                             }),
                             /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
-                                d: "M104 178 C104 96 142 62 190 62 C238 62 276 96 276 178 C276 118 238 92 190 92 C142 92 104 118 104 178 Z",
-                                fill: headCover
+                                d: "M242 372 L276 430 L238 448 L228 396 Z",
+                                fill: shirt,
+                                stroke: OUTLINE,
+                                strokeWidth: "5"
                             })
                         ]
                     }) : /*#__PURE__*/ (0,jsx_runtime.jsxs)(jsx_runtime.Fragment, {
                         children: [
-                            /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
-                                cx: "190",
-                                cy: "178",
-                                rx: "92",
-                                ry: "108",
-                                fill: skin
+                            /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                                d: "M112 470 L120 366 Q124 330 180 330 Q236 330 240 366 L248 470 Z",
+                                fill: shirt,
+                                stroke: OUTLINE,
+                                strokeWidth: "5"
                             }),
                             /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
-                                d: "M98 150 C98 74 140 40 190 40 C240 40 282 74 282 150 L98 150 Z",
-                                fill: headCover
+                                d: "M120 366 L86 424 L124 442 L132 392 Z",
+                                fill: shirt,
+                                stroke: OUTLINE,
+                                strokeWidth: "5"
                             }),
-                            /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
-                                cx: "190",
-                                cy: "152",
-                                rx: "122",
-                                ry: "24",
-                                fill: headCover
+                            /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                                d: "M240 366 L274 424 L236 442 L228 392 Z",
+                                fill: shirt,
+                                stroke: OUTLINE,
+                                strokeWidth: "5"
                             }),
-                            /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
-                                cx: "190",
-                                cy: "52",
-                                r: "17",
-                                fill: "#ffd43b"
+                            /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                                d: "M112 470 L248 470 L242 540 L196 540 L180 492 L164 540 L118 540 Z",
+                                fill: "#495057",
+                                stroke: OUTLINE,
+                                strokeWidth: "5"
                             })
                         ]
                     }),
-                    /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
-                        cx: "152",
-                        cy: "178",
-                        rx: "10",
-                        ry: blink,
-                        fill: "#263238"
-                    }),
-                    /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
-                        cx: "228",
-                        cy: "178",
-                        rx: "10",
-                        ry: blink,
-                        fill: "#263238"
-                    }),
-                    /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
-                        d: "M132 150 Q152 140 172 150",
-                        fill: "none",
-                        stroke: "#263238",
-                        strokeWidth: "7",
-                        strokeLinecap: "round"
-                    }),
-                    /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
-                        d: "M208 150 Q228 140 248 150",
-                        fill: "none",
-                        stroke: "#263238",
-                        strokeWidth: "7",
-                        strokeLinecap: "round"
-                    }),
-                    /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
-                        cx: "128",
-                        cy: "216",
-                        rx: "20",
-                        ry: "12",
-                        fill: "#ffa8a8",
-                        opacity: "0.75"
-                    }),
-                    /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
-                        cx: "252",
-                        cy: "216",
-                        rx: "20",
-                        ry: "12",
-                        fill: "#ffa8a8",
-                        opacity: "0.75"
-                    }),
-                    active ? /*#__PURE__*/ (0,jsx_runtime.jsxs)(jsx_runtime.Fragment, {
+                    /*#__PURE__*/ (0,jsx_runtime.jsxs)("g", {
+                        transform: `rotate(${headTilt} 180 330)`,
                         children: [
-                            /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
-                                cx: "190",
-                                cy: "232",
-                                rx: "24",
-                                ry: mouth,
-                                fill: "#7f1d1d"
+                            kind === 'hijab' ? /*#__PURE__*/ (0,jsx_runtime.jsxs)(jsx_runtime.Fragment, {
+                                children: [
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                                        d: "M180 18 C84 18 44 96 48 196 C50 282 82 352 180 352 C278 352 310 282 312 196 C316 96 276 18 180 18 Z",
+                                        fill: headCover,
+                                        stroke: OUTLINE,
+                                        strokeWidth: "5"
+                                    }),
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
+                                        cx: "180",
+                                        cy: "188",
+                                        rx: "94",
+                                        ry: "118",
+                                        fill: skin,
+                                        stroke: OUTLINE,
+                                        strokeWidth: "5"
+                                    }),
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                                        d: "M86 188 C86 96 128 58 180 58 C232 58 274 96 274 188 C274 116 232 86 180 86 C128 86 86 116 86 188 Z",
+                                        fill: headCover
+                                    })
+                                ]
+                            }) : /*#__PURE__*/ (0,jsx_runtime.jsxs)(jsx_runtime.Fragment, {
+                                children: [
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
+                                        cx: "72",
+                                        cy: "200",
+                                        rx: "20",
+                                        ry: "30",
+                                        fill: skin,
+                                        stroke: OUTLINE,
+                                        strokeWidth: "5"
+                                    }),
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
+                                        cx: "288",
+                                        cy: "200",
+                                        rx: "20",
+                                        ry: "30",
+                                        fill: skin,
+                                        stroke: OUTLINE,
+                                        strokeWidth: "5"
+                                    }),
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
+                                        cx: "180",
+                                        cy: "188",
+                                        rx: "108",
+                                        ry: "126",
+                                        fill: skin,
+                                        stroke: OUTLINE,
+                                        strokeWidth: "5"
+                                    }),
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                                        d: "M72 158 C72 66 120 30 180 30 C240 30 288 66 288 158 L72 158 Z",
+                                        fill: headCover,
+                                        stroke: OUTLINE,
+                                        strokeWidth: "5"
+                                    }),
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
+                                        cx: "180",
+                                        cy: "160",
+                                        rx: "138",
+                                        ry: "24",
+                                        fill: headCover,
+                                        stroke: OUTLINE,
+                                        strokeWidth: "5"
+                                    }),
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
+                                        cx: "180",
+                                        cy: "40",
+                                        r: "15",
+                                        fill: "#ffd43b",
+                                        stroke: OUTLINE,
+                                        strokeWidth: "4"
+                                    })
+                                ]
+                            }),
+                            /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                                d: "M118 168 L156 162",
+                                stroke: OUTLINE,
+                                strokeWidth: "7",
+                                strokeLinecap: "round"
+                            }),
+                            /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                                d: "M204 162 L242 168",
+                                stroke: OUTLINE,
+                                strokeWidth: "7",
+                                strokeLinecap: "round"
+                            }),
+                            blink ? /*#__PURE__*/ (0,jsx_runtime.jsxs)(jsx_runtime.Fragment, {
+                                children: [
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                                        d: "M124 196 L150 196",
+                                        stroke: OUTLINE,
+                                        strokeWidth: "6",
+                                        strokeLinecap: "round"
+                                    }),
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                                        d: "M210 196 L236 196",
+                                        stroke: OUTLINE,
+                                        strokeWidth: "6",
+                                        strokeLinecap: "round"
+                                    })
+                                ]
+                            }) : /*#__PURE__*/ (0,jsx_runtime.jsxs)(jsx_runtime.Fragment, {
+                                children: [
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
+                                        cx: "137",
+                                        cy: "196",
+                                        rx: "15",
+                                        ry: "19",
+                                        fill: "#ffffff",
+                                        stroke: OUTLINE,
+                                        strokeWidth: "4"
+                                    }),
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
+                                        cx: "223",
+                                        cy: "196",
+                                        rx: "15",
+                                        ry: "19",
+                                        fill: "#ffffff",
+                                        stroke: OUTLINE,
+                                        strokeWidth: "4"
+                                    }),
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
+                                        cx: active ? 141 : 137,
+                                        cy: "200",
+                                        r: "6",
+                                        fill: OUTLINE
+                                    }),
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
+                                        cx: active ? 227 : 223,
+                                        cy: "200",
+                                        r: "6",
+                                        fill: OUTLINE
+                                    })
+                                ]
+                            }),
+                            glasses ? /*#__PURE__*/ (0,jsx_runtime.jsxs)("g", {
+                                fill: "none",
+                                stroke: OUTLINE,
+                                strokeWidth: "6",
+                                children: [
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
+                                        cx: "137",
+                                        cy: "196",
+                                        r: "34"
+                                    }),
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
+                                        cx: "223",
+                                        cy: "196",
+                                        r: "34"
+                                    }),
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                                        d: "M171 196 L189 196"
+                                    })
+                                ]
+                            }) : null,
+                            /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                                d: "M184 210 L172 238 L188 242",
+                                fill: "none",
+                                stroke: OUTLINE,
+                                strokeWidth: "5",
+                                strokeLinecap: "round"
+                            }),
+                            active ? /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
+                                cx: "180",
+                                cy: "272",
+                                rx: "17",
+                                ry: mouthOpen,
+                                fill: "#7f1d1d",
+                                stroke: OUTLINE,
+                                strokeWidth: "4"
+                            }) : /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                                d: "M162 272 L198 272",
+                                stroke: OUTLINE,
+                                strokeWidth: "6",
+                                strokeLinecap: "round"
                             }),
                             /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
-                                cx: "190",
-                                cy: 232 + mouth * 0.45,
-                                rx: "14",
-                                ry: mouth * 0.4,
-                                fill: "#ff8787"
+                                cx: "112",
+                                cy: "246",
+                                rx: "17",
+                                ry: "10",
+                                fill: "#ffa8a8",
+                                opacity: "0.8"
+                            }),
+                            /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
+                                cx: "248",
+                                cy: "246",
+                                rx: "17",
+                                ry: "10",
+                                fill: "#ffa8a8",
+                                opacity: "0.8"
                             })
                         ]
-                    }) : /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
-                        d: "M164 226 Q190 248 216 226",
-                        fill: "none",
-                        stroke: "#7f1d1d",
-                        strokeWidth: "8",
-                        strokeLinecap: "round"
                     })
                 ]
             })
@@ -29760,521 +29954,404 @@ const NameTag = ({ x, y, label, color, active })=>/*#__PURE__*/ (0,jsx_runtime.j
         children: /*#__PURE__*/ (0,jsx_runtime.jsx)("span", {
             style: {
                 display: 'inline-block',
-                padding: '12px 26px',
+                padding: '8px 24px',
                 borderRadius: 999,
                 backgroundColor: active ? color : 'rgba(255,255,255,0.92)',
                 color: active ? '#ffffff' : '#263238',
+                border: `4px solid ${OUTLINE}`,
                 fontFamily: FONT,
                 fontWeight: 900,
-                fontSize: 31,
+                fontSize: 29,
                 whiteSpace: 'nowrap',
-                letterSpacing: 1,
-                boxShadow: '0 8px 20px rgba(0,0,0,0.22)'
+                letterSpacing: 1
             },
             children: label
         })
     });
-const Cart = ({ frame })=>{
-    const bob = Math.sin(frame / 11) * 4;
-    const veg = (i)=>Math.sin(frame / 6 + i * 1.7) * 6;
-    return /*#__PURE__*/ (0,jsx_runtime.jsx)("div", {
+const Cart = ()=>/*#__PURE__*/ (0,jsx_runtime.jsx)("div", {
         style: {
             position: 'absolute',
-            left: 540 - 330,
-            top: 1110 + bob,
-            width: 660,
-            height: 640,
+            left: 540 - 300,
+            top: 930,
+            width: 600,
+            height: 470,
             zIndex: 5
         },
         children: /*#__PURE__*/ (0,jsx_runtime.jsxs)("svg", {
-            viewBox: "0 0 660 640",
-            width: "660",
-            height: "640",
+            viewBox: "0 0 600 470",
+            width: "600",
+            height: "470",
             children: [
                 /*#__PURE__*/ (0,jsx_runtime.jsx)("line", {
-                    x1: "330",
-                    y1: "70",
-                    x2: "330",
-                    y2: "360",
+                    x1: "300",
+                    y1: "60",
+                    x2: "300",
+                    y2: "300",
                     stroke: "#795548",
-                    strokeWidth: "16"
+                    strokeWidth: "14"
                 }),
                 /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
-                    d: "M20 190 Q95 52 190 118 Q250 34 330 104 Q410 34 470 118 Q565 52 640 190 Q565 150 500 190 Q430 148 330 190 Q230 148 160 190 Q95 150 20 190 Z",
-                    fill: "#e8590c"
-                }),
-                /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
-                    d: "M190 118 Q250 34 330 104 L330 190 Q230 148 160 190 Q95 150 20 190 Q95 52 190 118 Z",
-                    fill: "#f08c00",
-                    opacity: "0.75"
+                    d: "M10 160 Q80 36 170 96 Q225 22 300 86 Q375 22 430 96 Q520 36 590 160 Q520 124 460 160 Q390 120 300 160 Q210 120 140 160 Q80 124 10 160 Z",
+                    fill: "#e8590c",
+                    stroke: OUTLINE,
+                    strokeWidth: "5"
                 }),
                 /*#__PURE__*/ (0,jsx_runtime.jsxs)("g", {
+                    stroke: OUTLINE,
+                    strokeWidth: "4",
                     children: [
                         /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
-                            cx: "150",
-                            cy: 330 + veg(0),
-                            r: "52",
+                            cx: "140",
+                            cy: "282",
+                            r: "46",
                             fill: "#37b24d"
                         }),
                         /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
-                            cx: "230",
-                            cy: 312 + veg(1),
-                            r: "58",
+                            cx: "218",
+                            cy: "266",
+                            r: "52",
                             fill: "#2f9e44"
                         }),
                         /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
-                            cx: "330",
-                            cy: 326 + veg(2),
-                            r: "54",
+                            cx: "300",
+                            cy: "280",
+                            r: "48",
                             fill: "#94d82d"
                         }),
                         /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
-                            cx: "430",
-                            cy: 312 + veg(3),
-                            r: "58",
+                            cx: "384",
+                            cy: "266",
+                            r: "52",
                             fill: "#e03131"
                         }),
                         /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
-                            cx: "512",
-                            cy: 330 + veg(4),
-                            r: "52",
+                            cx: "462",
+                            cy: "282",
+                            r: "46",
                             fill: "#f76707"
-                        }),
-                        /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
-                            d: "M205 272 q25 -44 58 -34 q-12 42 -58 34",
-                            fill: "#40c057"
-                        }),
-                        /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
-                            d: "M405 268 q28 -40 58 -28 q-16 40 -58 28",
-                            fill: "#40c057"
                         })
                     ]
                 }),
                 /*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
-                    x: "70",
-                    y: "350",
-                    width: "520",
-                    height: "190",
-                    rx: "26",
-                    fill: "#8d6e63"
+                    x: "60",
+                    y: "300",
+                    width: "480",
+                    height: "118",
+                    rx: "18",
+                    fill: "#8d6e63",
+                    stroke: OUTLINE,
+                    strokeWidth: "5"
                 }),
                 /*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
-                    x: "70",
-                    y: "350",
-                    width: "520",
-                    height: "44",
-                    rx: "22",
+                    x: "60",
+                    y: "300",
+                    width: "480",
+                    height: "34",
+                    rx: "16",
                     fill: "#6d4c41"
                 }),
                 /*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
                     x: "150",
-                    y: "424",
-                    width: "360",
-                    height: "82",
-                    rx: "20",
-                    fill: "#fff3bf"
+                    y: "346",
+                    width: "300",
+                    height: "56",
+                    rx: "14",
+                    fill: "#fff3bf",
+                    stroke: OUTLINE,
+                    strokeWidth: "4"
                 }),
                 /*#__PURE__*/ (0,jsx_runtime.jsx)("text", {
-                    x: "330",
-                    y: "480",
+                    x: "300",
+                    y: "386",
                     textAnchor: "middle",
                     fontFamily: FONT,
                     fontWeight: "900",
-                    fontSize: "46",
+                    fontSize: "38",
                     fill: "#5d4037",
                     children: "SAYUR SEGAR"
                 }),
-                /*#__PURE__*/ (0,jsx_runtime.jsx)("line", {
-                    x1: "150",
-                    y1: "540",
-                    x2: "120",
-                    y2: "600",
-                    stroke: "#5d4037",
-                    strokeWidth: "18",
-                    strokeLinecap: "round"
-                }),
-                /*#__PURE__*/ (0,jsx_runtime.jsx)("line", {
-                    x1: "510",
-                    y1: "540",
-                    x2: "540",
-                    y2: "600",
-                    stroke: "#5d4037",
-                    strokeWidth: "18",
-                    strokeLinecap: "round"
+                /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
+                    cx: "140",
+                    cy: "440",
+                    r: "30",
+                    fill: "#263238",
+                    stroke: OUTLINE,
+                    strokeWidth: "4"
                 }),
                 /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
-                    cx: "150",
-                    cy: "592",
-                    r: "42",
-                    fill: "#263238"
-                }),
-                /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
-                    cx: "150",
-                    cy: "592",
-                    r: "17",
-                    fill: "#eceff1"
-                }),
-                /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
-                    cx: "510",
-                    cy: "592",
-                    r: "42",
-                    fill: "#263238"
-                }),
-                /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
-                    cx: "510",
-                    cy: "592",
-                    r: "17",
-                    fill: "#eceff1"
+                    cx: "460",
+                    cy: "440",
+                    r: "30",
+                    fill: "#263238",
+                    stroke: OUTLINE,
+                    strokeWidth: "4"
                 })
             ]
         })
     });
-};
-const Background = ({ frame })=>{
-    const cloud = (offset, speed)=>(frame * speed + offset) % 1400 - 260;
-    return /*#__PURE__*/ (0,jsx_runtime.jsx)(esm/* .AbsoluteFill */.H1, {
+const Background = ()=>/*#__PURE__*/ (0,jsx_runtime.jsx)(esm/* .AbsoluteFill */.H1, {
         style: {
-            background: 'linear-gradient(180deg, #ffe8cc 0%, #c5f6fa 42%, #e6fcf5 68%, #d3f9d8 100%)'
+            backgroundColor: '#a5d8ff'
         },
         children: /*#__PURE__*/ (0,jsx_runtime.jsxs)("svg", {
             viewBox: "0 0 1080 1920",
             width: "1080",
             height: "1920",
             children: [
-                /*#__PURE__*/ (0,jsx_runtime.jsx)("g", {
-                    transform: `rotate(${frame * 0.25} 905 250)`,
-                    opacity: "0.55",
-                    children: Array.from({
-                        length: 12
-                    }).map((_, i)=>/*#__PURE__*/ (0,jsx_runtime.jsx)("line", {
-                            x1: "905",
-                            y1: "118",
-                            x2: "905",
-                            y2: "62",
-                            stroke: "#ffd43b",
-                            strokeWidth: "14",
-                            strokeLinecap: "round",
-                            transform: `rotate(${i * 30} 905 250)`
-                        }, i))
-                }),
                 /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
-                    cx: "905",
-                    cy: "250",
-                    r: "88",
-                    fill: "#ffd43b"
+                    cx: "130",
+                    cy: "360",
+                    r: "62",
+                    fill: "#ffd43b",
+                    stroke: OUTLINE,
+                    strokeWidth: "5"
                 }),
-                /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
-                    cx: "905",
-                    cy: "250",
-                    r: "70",
-                    fill: "#ffe066"
-                }),
-                [
-                    {
-                        x: cloud(80, 0.7),
-                        y: 300,
-                        s: 1
-                    },
-                    {
-                        x: cloud(760, 0.45),
-                        y: 470,
-                        s: 0.75
-                    },
-                    {
-                        x: cloud(420, 0.55),
-                        y: 150,
-                        s: 0.6
-                    }
-                ].map((c, i)=>/*#__PURE__*/ (0,jsx_runtime.jsxs)("g", {
-                        transform: `translate(${c.x} ${c.y}) scale(${c.s})`,
-                        fill: "#ffffff",
-                        opacity: "0.92",
-                        children: [
-                            /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
-                                cx: "0",
-                                cy: "0",
-                                rx: "105",
-                                ry: "46"
-                            }),
-                            /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
-                                cx: "72",
-                                cy: "-24",
-                                rx: "78",
-                                ry: "52"
-                            }),
-                            /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
-                                cx: "-76",
-                                cy: "-14",
-                                rx: "70",
-                                ry: "42"
-                            })
-                        ]
-                    }, i)),
                 /*#__PURE__*/ (0,jsx_runtime.jsxs)("g", {
-                    opacity: "0.95",
+                    fill: "#ffffff",
+                    stroke: OUTLINE,
+                    strokeWidth: "4",
+                    children: [
+                        /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
+                            cx: "760",
+                            cy: "170",
+                            rx: "120",
+                            ry: "44"
+                        }),
+                        /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
+                            cx: "840",
+                            cy: "140",
+                            rx: "86",
+                            ry: "50"
+                        }),
+                        /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
+                            cx: "330",
+                            cy: "300",
+                            rx: "96",
+                            ry: "38"
+                        })
+                    ]
+                }),
+                /*#__PURE__*/ (0,jsx_runtime.jsxs)("g", {
+                    stroke: OUTLINE,
+                    strokeWidth: "5",
                     children: [
                         /*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
-                            x: "-30",
-                            y: "900",
-                            width: "300",
-                            height: "360",
+                            x: "-20",
+                            y: "620",
+                            width: "330",
+                            height: "430",
                             fill: "#ffd8a8"
                         }),
                         /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
-                            d: "M-55 905 L120 770 L295 905 Z",
+                            d: "M-45 625 L145 490 L335 625 Z",
                             fill: "#c2255c"
                         }),
                         /*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
-                            x: "72",
-                            y: "1010",
-                            width: "92",
-                            height: "150",
-                            rx: "10",
+                            x: "95",
+                            y: "760",
+                            width: "100",
+                            height: "170",
                             fill: "#795548"
                         }),
                         /*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
-                            x: "810",
-                            y: "880",
-                            width: "310",
-                            height: "380",
-                            fill: "#a5d8ff"
+                            x: "770",
+                            y: "600",
+                            width: "340",
+                            height: "450",
+                            fill: "#d0ebff"
                         }),
                         /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
-                            d: "M785 885 L965 745 L1145 885 Z",
+                            d: "M745 605 L940 465 L1135 605 Z",
                             fill: "#1971c2"
                         }),
                         /*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
-                            x: "918",
-                            y: "1000",
-                            width: "92",
-                            height: "160",
-                            rx: "10",
+                            x: "890",
+                            y: "750",
+                            width: "100",
+                            height: "180",
                             fill: "#5d4037"
                         }),
                         /*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
-                            x: "330",
-                            y: "960",
-                            width: "420",
-                            height: "300",
-                            fill: "#ffec99",
-                            opacity: "0.55"
+                            x: "350",
+                            y: "680",
+                            width: "380",
+                            height: "370",
+                            fill: "#ffec99"
+                        }),
+                        /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                            d: "M330 685 L540 560 L750 685 Z",
+                            fill: "#e8590c"
                         })
                     ]
                 }),
                 /*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
                     x: "0",
-                    y: "1250",
+                    y: "1050",
                     width: "1080",
-                    height: "670",
-                    fill: "#8ce99a"
+                    height: "870",
+                    fill: "#69db7c"
+                }),
+                /*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
+                    x: "0",
+                    y: "1050",
+                    width: "1080",
+                    height: "26",
+                    fill: "#2f9e44"
                 }),
                 /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
-                    d: "M0 1560 L1080 1480 L1080 1920 L0 1920 Z",
-                    fill: "#868e96"
+                    d: "M0 1330 L1080 1330 L1080 1920 L0 1920 Z",
+                    fill: "#adb5bd"
                 }),
                 /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
-                    d: "M0 1725 L1080 1645",
+                    d: "M0 1600 L1080 1600",
                     stroke: "#f8f9fa",
-                    strokeWidth: "18",
+                    strokeWidth: "16",
                     strokeDasharray: "90 70"
                 })
             ]
         })
     });
+const SPEAKER_X = {
+    lastri: 215,
+    dedi: 540,
+    yuni: 865
 };
 const GlangGlong = ({ title })=>{
     const frame = (0,esm/* .useCurrentFrame */.UC)();
     const { fps, durationInFrames } = (0,esm/* .useVideoConfig */.Bk)();
     const line = LINES.find((l)=>frame >= l.from && frame < l.from + l.durationInFrames) ?? LINES[LINES.length - 1];
-    const activeSpeaker = frame >= 500 ? null : line.speaker;
+    const outro = frame >= 500;
+    const activeSpeaker = outro ? null : line.speaker;
     const bubblePop = (0,esm/* .spring */.oz)({
         frame: frame - line.from,
         fps,
         config: {
-            damping: 15,
-            stiffness: 170,
-            mass: 0.7
+            damping: 13,
+            stiffness: 220,
+            mass: 0.6
         }
     });
-    const outro = (0,esm/* .interpolate */.GW)(frame, [
-        498,
-        520
-    ], [
-        0,
-        1
-    ], {
-        ...clamp,
-        easing: esm/* .Easing.bezier */.GS.bezier(0.16, 1, 0.3, 1)
-    });
-    const titleIn = (0,esm/* .interpolate */.GW)(frame, [
-        0,
-        18
-    ], [
-        0,
-        1
-    ], clamp);
     return /*#__PURE__*/ (0,jsx_runtime.jsxs)(esm/* .AbsoluteFill */.H1, {
         style: {
             fontFamily: FONT,
             overflow: 'hidden'
         },
         children: [
-            /*#__PURE__*/ (0,jsx_runtime.jsx)(Background, {
-                frame: frame
-            }),
+            /*#__PURE__*/ (0,jsx_runtime.jsx)(Background, {}),
             LINES.map((l)=>/*#__PURE__*/ (0,jsx_runtime.jsx)(Audio, {
                     src: (0,esm/* .staticFile */.dQ)(l.audio),
                     from: l.from,
                     durationInFrames: l.durationInFrames + 12
                 }, l.audio)),
-            /*#__PURE__*/ (0,jsx_runtime.jsxs)(esm/* .Interactive.Div */.HG.Div, {
-                name: "Header",
+            /*#__PURE__*/ (0,jsx_runtime.jsx)("div", {
                 style: {
                     position: 'absolute',
-                    top: 86,
-                    left: 0,
-                    width: 1080,
+                    top: 56,
+                    left: 44,
+                    padding: '12px 30px',
+                    borderRadius: 18,
+                    backgroundColor: '#212529',
+                    border: `4px solid ${OUTLINE}`,
+                    color: '#ffd43b',
+                    fontSize: 46,
+                    fontWeight: 1000,
+                    letterSpacing: 2,
+                    zIndex: 10
+                },
+                children: title
+            }),
+            /*#__PURE__*/ (0,jsx_runtime.jsxs)("div", {
+                style: {
+                    position: 'absolute',
+                    top: 44,
+                    right: 44,
+                    width: 118,
+                    height: 118,
+                    borderRadius: '50%',
+                    backgroundColor: '#e8590c',
+                    border: `5px solid ${OUTLINE}`,
+                    color: '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
                     textAlign: 'center',
-                    opacity: titleIn,
-                    translate: `0px ${(0,esm/* .interpolate */.GW)(titleIn, [
-                        0,
-                        1
-                    ], [
-                        -36,
-                        0
-                    ])}px`,
+                    fontSize: 30,
+                    fontWeight: 1000,
+                    lineHeight: 1.05,
                     zIndex: 10
                 },
                 children: [
-                    /*#__PURE__*/ (0,jsx_runtime.jsx)("div", {
-                        style: {
-                            display: 'inline-block',
-                            padding: '18px 46px 14px',
-                            borderRadius: 999,
-                            backgroundColor: '#212529',
-                            color: '#ffd43b',
-                            fontSize: 76,
-                            fontWeight: 1000,
-                            letterSpacing: 3,
-                            boxShadow: '0 14px 30px rgba(0,0,0,0.25)'
-                        },
-                        children: title
-                    }),
-                    /*#__PURE__*/ (0,jsx_runtime.jsx)("div", {
-                        style: {
-                            marginTop: 16,
-                            color: '#343a40',
-                            fontSize: 36,
-                            fontWeight: 900,
-                            letterSpacing: 5
-                        },
-                        children: "GOSIP BOLA DI TUKANG SAYUR"
-                    })
+                    "GLANG",
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)("br", {}),
+                    "GLONG"
                 ]
             }),
-            /*#__PURE__*/ (0,jsx_runtime.jsxs)(esm/* .Interactive.Div */.HG.Div, {
+            !outro ? /*#__PURE__*/ (0,jsx_runtime.jsxs)(esm/* .Interactive.Div */.HG.Div, {
                 name: "Speech bubble",
                 style: {
                     position: 'absolute',
-                    top: 330,
-                    left: 90,
-                    width: 900,
-                    minHeight: 250,
-                    padding: '34px 44px 40px',
-                    borderRadius: 52,
-                    backgroundColor: 'rgba(255,255,255,0.97)',
-                    boxShadow: '0 24px 48px rgba(0,0,0,0.22)',
-                    opacity: 1 - outro,
-                    scale: String(0.92 + bubblePop * 0.08),
-                    translate: `0px ${(0,esm/* .interpolate */.GW)(bubblePop, [
-                        0,
-                        1
-                    ], [
-                        34,
-                        0
-                    ])}px`,
+                    top: 250,
+                    left: Math.min(Math.max(SPEAKER_X[line.speaker] - 310, 40), 420),
+                    width: 620,
+                    padding: '26px 36px 30px',
+                    borderRadius: 44,
+                    backgroundColor: '#ffffff',
+                    border: `5px solid ${OUTLINE}`,
+                    scale: String(0.7 + bubblePop * 0.3),
                     zIndex: 8,
                     boxSizing: 'border-box'
                 },
                 children: [
-                    /*#__PURE__*/ (0,jsx_runtime.jsxs)("div", {
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)("div", {
                         style: {
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 18,
-                            marginBottom: 18
+                            color: line.color,
+                            fontSize: 34,
+                            fontWeight: 1000,
+                            letterSpacing: 1
                         },
-                        children: [
-                            /*#__PURE__*/ (0,jsx_runtime.jsx)("span", {
-                                style: {
-                                    padding: '9px 22px',
-                                    borderRadius: 999,
-                                    backgroundColor: line.color,
-                                    color: '#fff',
-                                    fontSize: 32,
-                                    fontWeight: 1000,
-                                    letterSpacing: 1
-                                },
-                                children: line.name
-                            }),
-                            /*#__PURE__*/ (0,jsx_runtime.jsx)("span", {
-                                style: {
-                                    padding: '9px 20px',
-                                    borderRadius: 999,
-                                    backgroundColor: '#fff3bf',
-                                    color: '#e67700',
-                                    fontSize: 30,
-                                    fontWeight: 1000
-                                },
-                                children: line.chip
-                            })
-                        ]
+                        children: line.name
                     }),
                     /*#__PURE__*/ (0,jsx_runtime.jsx)("div", {
                         style: {
                             color: '#212529',
-                            fontSize: 57,
-                            lineHeight: 1.22,
-                            fontWeight: 850
+                            fontSize: 54,
+                            lineHeight: 1.15,
+                            fontWeight: 950
                         },
-                        children: line.text
+                        children: line.chip
                     })
                 ]
-            }),
+            }) : null,
             /*#__PURE__*/ (0,jsx_runtime.jsx)(Character, {
                 x: 540,
-                y: 760,
+                groundY: 1290,
                 active: activeSpeaker === 'dedi',
                 frame: frame,
-                fps: fps,
-                activeSince: line.from,
+                enterFrom: 0,
                 skin: "#c68642",
                 shirt: "#0ca678",
                 headCover: "#795548",
                 kind: "cap"
             }),
-            /*#__PURE__*/ (0,jsx_runtime.jsx)(Cart, {
-                frame: frame
-            }),
+            /*#__PURE__*/ (0,jsx_runtime.jsx)(Cart, {}),
             /*#__PURE__*/ (0,jsx_runtime.jsx)(Character, {
-                x: 205,
-                y: 1210,
+                x: 215,
+                groundY: 1330,
                 active: activeSpeaker === 'lastri',
                 frame: frame,
-                fps: fps,
-                activeSince: line.from,
+                enterFrom: -420,
                 skin: "#e0ac69",
                 shirt: "#d6336c",
                 headCover: "#a61e4d",
-                kind: "hijab"
+                kind: "hijab",
+                glasses: true
             }),
             /*#__PURE__*/ (0,jsx_runtime.jsx)(Character, {
-                x: 875,
-                y: 1210,
+                x: 865,
+                groundY: 1330,
                 active: activeSpeaker === 'yuni',
                 frame: frame,
-                fps: fps,
-                activeSince: line.from,
+                enterFrom: 420,
                 skin: "#f1c27d",
                 shirt: "#2b8a3e",
                 headCover: "#1e6b30",
@@ -30282,85 +30359,59 @@ const GlangGlong = ({ title })=>{
                 flip: true
             }),
             /*#__PURE__*/ (0,jsx_runtime.jsx)(NameTag, {
-                x: 205,
-                y: 1732,
+                x: 215,
+                y: 1360,
                 label: "BU LASTRI",
                 color: "#d6336c",
                 active: activeSpeaker === 'lastri'
             }),
             /*#__PURE__*/ (0,jsx_runtime.jsx)(NameTag, {
-                x: 875,
-                y: 1732,
+                x: 865,
+                y: 1360,
                 label: "BU YUNI",
                 color: "#2b8a3e",
                 active: activeSpeaker === 'yuni'
             }),
             /*#__PURE__*/ (0,jsx_runtime.jsx)(NameTag, {
                 x: 540,
-                y: 1796,
+                y: 1424,
                 label: "BANG DEDI",
                 color: "#e8590c",
                 active: activeSpeaker === 'dedi'
             }),
-            /*#__PURE__*/ (0,jsx_runtime.jsxs)(esm/* .Interactive.Div */.HG.Div, {
-                name: "Outro question",
+            /*#__PURE__*/ (0,jsx_runtime.jsx)(esm/* .Interactive.Div */.HG.Div, {
+                name: "Subtitle",
                 style: {
                     position: 'absolute',
-                    top: 360,
-                    left: 80,
-                    width: 920,
-                    padding: '52px 40px',
-                    borderRadius: 56,
-                    backgroundColor: 'rgba(33,37,41,0.94)',
-                    color: '#ffffff',
+                    top: 1520,
+                    left: 60,
+                    width: 960,
                     textAlign: 'center',
-                    opacity: outro,
-                    scale: String(0.9 + outro * 0.1),
-                    translate: `0px ${(0,esm/* .interpolate */.GW)(outro, [
-                        0,
-                        1
-                    ], [
-                        50,
-                        0
-                    ])}px`,
-                    zIndex: 11,
-                    boxSizing: 'border-box',
-                    boxShadow: '0 28px 56px rgba(0,0,0,0.35)'
+                    color: '#ffe600',
+                    fontSize: outro ? 96 : 66,
+                    lineHeight: 1.18,
+                    fontWeight: 1000,
+                    WebkitTextStroke: '3px #000000',
+                    textShadow: '4px 4px 0 #000, -4px 4px 0 #000, 4px -4px 0 #000, -4px -4px 0 #000, 0 6px 0 #000',
+                    zIndex: 11
                 },
-                children: [
-                    /*#__PURE__*/ (0,jsx_runtime.jsx)("div", {
-                        style: {
-                            fontSize: 44,
-                            fontWeight: 900,
-                            letterSpacing: 4,
-                            color: '#ffd43b'
-                        },
-                        children: "MENURUT KALIAN"
-                    }),
-                    /*#__PURE__*/ (0,jsx_runtime.jsxs)("div", {
-                        style: {
-                            fontSize: 92,
-                            lineHeight: 1.08,
-                            fontWeight: 1000,
-                            marginTop: 18
-                        },
-                        children: [
-                            "SKORNYA",
-                            /*#__PURE__*/ (0,jsx_runtime.jsx)("br", {}),
-                            "BERAPA?"
-                        ]
-                    }),
-                    /*#__PURE__*/ (0,jsx_runtime.jsx)("div", {
-                        style: {
-                            fontSize: 40,
-                            fontWeight: 800,
-                            marginTop: 24,
-                            color: '#ced4da'
-                        },
-                        children: "Tulis di komentar, jangan cuma ikut gosip!"
-                    })
-                ]
+                children: outro ? 'SKORNYA BERAPA?' : line.text
             }),
+            outro ? /*#__PURE__*/ (0,jsx_runtime.jsx)("div", {
+                style: {
+                    position: 'absolute',
+                    top: 1700,
+                    left: 60,
+                    width: 960,
+                    textAlign: 'center',
+                    color: '#ffffff',
+                    fontSize: 44,
+                    fontWeight: 900,
+                    textShadow: '3px 3px 0 #000, -3px 3px 0 #000, 3px -3px 0 #000, -3px -3px 0 #000',
+                    zIndex: 11
+                },
+                children: "Tulis di komentar, jangan cuma ikut gosip!"
+            }) : null,
             /*#__PURE__*/ (0,jsx_runtime.jsx)("div", {
                 style: {
                     position: 'absolute',
@@ -105182,7 +105233,7 @@ __webpack_require__.u = (chunkId) => {
 })();
 // webpack/runtime/get_full_hash
 (() => {
-__webpack_require__.h = () => ("eb765371916bee2a")
+__webpack_require__.h = () => ("07a3f9a23a96352e")
 })();
 // webpack/runtime/global
 (() => {
