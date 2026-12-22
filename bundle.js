@@ -20174,7 +20174,7 @@ if (true) {
 
 
 },
-3058(__unused_rspack_module, __unused_rspack___webpack_exports__, __webpack_require__) {
+6030(__unused_rspack_module, __unused_rspack___webpack_exports__, __webpack_require__) {
 
 // EXTERNAL MODULE: ./node_modules/remotion/dist/esm/index.mjs
 var esm = __webpack_require__(3947);
@@ -29490,6 +29490,1431 @@ var experimental_Audio = (/* unused pure expression or super */ null && (Audio))
 var experimental_Video = (/* unused pure expression or super */ null && (Video));
 
 
+;// CONCATENATED MODULE: ./src/Cinematic.tsx
+
+
+
+
+// Original cinematic proof-of-concept inspired by the technique arib asked
+// to dissect: walking/running characters, moving parallax backgrounds, and
+// changing shot angles (wide, medium, over-shoulder, low angle, tracking,
+// close-up). Story, names, dialogue, and designs are original.
+const FONT = "'Noto Sans', Arial, sans-serif";
+const clamp = {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp'
+};
+const SUBS = [
+    {
+        from: 8,
+        to: 70,
+        text: 'Petir menggelegar',
+        hot: 'menggelegar'
+    },
+    {
+        from: 70,
+        to: 135,
+        text: 'ia tetap tidur pulas',
+        hot: 'tidur pulas'
+    },
+    {
+        from: 140,
+        to: 205,
+        text: 'Panci dipukul, motor meraung',
+        hot: 'meraung'
+    },
+    {
+        from: 205,
+        to: 270,
+        text: 'semua gagal membangunkannya',
+        hot: 'gagal'
+    },
+    {
+        from: 275,
+        to: 340,
+        text: 'Bibinya mulai khawatir',
+        hot: 'khawatir'
+    },
+    {
+        from: 340,
+        to: 400,
+        text: 'bagaimana ia menjaga Sinta?',
+        hot: 'Sinta'
+    },
+    {
+        from: 405,
+        to: 470,
+        text: 'Lalu terdengar suara kecil…',
+        hot: 'suara kecil'
+    },
+    {
+        from: 470,
+        to: 525,
+        text: '“Ayah, aku takut.”',
+        hot: 'Ayah'
+    },
+    {
+        from: 530,
+        to: 600,
+        text: 'Pak Darma langsung bangun',
+        hot: 'langsung bangun'
+    },
+    {
+        from: 600,
+        to: 665,
+        text: 'dan berlari ke kamar putrinya',
+        hot: 'berlari'
+    },
+    {
+        from: 670,
+        to: 745,
+        text: 'Garis kapur itu catatan malam-malam ia berjaga',
+        hot: 'berjaga'
+    },
+    {
+        from: 745,
+        to: 815,
+        text: 'sejak istrinya pergi',
+        hot: 'pergi'
+    },
+    {
+        from: 820,
+        to: 875,
+        text: 'Dunia boleh berisik',
+        hot: 'berisik'
+    },
+    {
+        from: 875,
+        to: 925,
+        text: 'suara anaknya selalu sampai ke hatinya',
+        hot: 'hatinya'
+    }
+];
+const Subtitle = ({ frame })=>{
+    const sub = SUBS.find((s)=>frame >= s.from && frame < s.to);
+    if (!sub) return null;
+    const pop = (0,esm/* .interpolate */.GW)(frame, [
+        sub.from,
+        sub.from + 6
+    ], [
+        0.85,
+        1
+    ], clamp);
+    const parts = sub.hot ? sub.text.split(sub.hot) : [
+        sub.text
+    ];
+    return /*#__PURE__*/ (0,jsx_runtime.jsxs)("div", {
+        style: {
+            position: 'absolute',
+            bottom: 210,
+            left: 50,
+            width: 980,
+            textAlign: 'center',
+            fontFamily: FONT,
+            fontSize: 72,
+            fontWeight: 1000,
+            lineHeight: 1.15,
+            color: '#ffffff',
+            scale: String(pop),
+            textShadow: '4px 4px 0 #000, -4px 4px 0 #000, 4px -4px 0 #000, -4px -4px 0 #000, 0 7px 0 #000',
+            zIndex: 30
+        },
+        children: [
+            parts[0],
+            sub.hot ? /*#__PURE__*/ (0,jsx_runtime.jsx)("span", {
+                style: {
+                    color: '#ffe600'
+                },
+                children: sub.hot
+            }) : null,
+            parts[1] ?? ''
+        ]
+    });
+};
+const Rain = ({ frame, density = 60 })=>/*#__PURE__*/ (0,jsx_runtime.jsx)("svg", {
+        viewBox: "0 0 1080 1920",
+        width: "1080",
+        height: "1920",
+        style: {
+            position: 'absolute',
+            inset: 0,
+            zIndex: 12
+        },
+        children: Array.from({
+            length: density
+        }).map((_, i)=>{
+            const x = i * 173 % 1180 - 60;
+            const y = (i * 291 + frame * 34) % 2050 - 80;
+            return /*#__PURE__*/ (0,jsx_runtime.jsx)("line", {
+                x1: x,
+                y1: y,
+                x2: x - 18,
+                y2: y + 64,
+                stroke: "#a5d8ff",
+                strokeWidth: "5",
+                strokeLinecap: "round",
+                opacity: "0.75"
+            }, i);
+        })
+    });
+const Person = ({ x, groundY, scale = 1, frame, pose, skin, shirt, pants, hair, hairColor, flip = false, eyesOpen = true })=>{
+    const speed = pose === 'run' ? 0.62 : 0.42;
+    const swing = pose === 'walk' || pose === 'run' ? Math.sin(frame * speed) : 0;
+    const bob = pose === 'walk' || pose === 'run' ? Math.abs(Math.cos(frame * speed)) * -14 : Math.sin(frame / 16) * 3;
+    const legA = swing * (pose === 'run' ? 52 : 36);
+    const armA = -swing * (pose === 'run' ? 58 : 40);
+    const lean = pose === 'run' ? 10 : pose === 'walk' ? 4 : 0;
+    if (pose === 'sleep') {
+        const breathe = Math.sin(frame / 14) * 6;
+        return /*#__PURE__*/ (0,jsx_runtime.jsx)("div", {
+            style: {
+                position: 'absolute',
+                left: x - 430 * scale,
+                top: groundY - 300 * scale,
+                width: 860 * scale,
+                height: 300 * scale,
+                zIndex: 8
+            },
+            children: /*#__PURE__*/ (0,jsx_runtime.jsxs)("svg", {
+                viewBox: "0 0 860 300",
+                width: 860 * scale,
+                height: 300 * scale,
+                children: [
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
+                        x: "30",
+                        y: "196",
+                        width: "800",
+                        height: "72",
+                        rx: "26",
+                        fill: "#8d6e63"
+                    }),
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
+                        x: "30",
+                        y: "170",
+                        width: "800",
+                        height: "52",
+                        rx: "24",
+                        fill: "#ffe8cc"
+                    }),
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
+                        x: "70",
+                        y: "118",
+                        width: "210",
+                        height: "86",
+                        rx: "38",
+                        fill: "#dbe4ff"
+                    }),
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                        d: `M250 ${150 + breathe} Q520 ${96 + breathe} 790 158 L800 226 L250 226 Z`,
+                        fill: "#4dabf7"
+                    }),
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                        d: `M250 ${150 + breathe} Q520 ${96 + breathe} 790 158 L792 190 Q520 ${140 + breathe} 252 186 Z`,
+                        fill: "#74c0fc"
+                    }),
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
+                        cx: "205",
+                        cy: 128 + breathe * 0.4,
+                        r: "92",
+                        fill: skin
+                    }),
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                        d: "M118 112 C118 44 168 22 212 26 C268 31 298 70 296 118 C260 78 160 76 118 112 Z",
+                        fill: hairColor
+                    }),
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                        d: "M150 132 Q172 144 194 132",
+                        fill: "none",
+                        stroke: "#2b2118",
+                        strokeWidth: "7",
+                        strokeLinecap: "round"
+                    }),
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                        d: "M232 132 Q252 144 272 132",
+                        fill: "none",
+                        stroke: "#2b2118",
+                        strokeWidth: "7",
+                        strokeLinecap: "round"
+                    }),
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
+                        cx: "214",
+                        cy: "182",
+                        rx: "17",
+                        ry: 10 + Math.abs(Math.sin(frame / 14)) * 7,
+                        fill: "#7f1d1d"
+                    }),
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)("text", {
+                        x: "300",
+                        y: 86 - frame % 60,
+                        fontFamily: FONT,
+                        fontWeight: "1000",
+                        fontSize: "64",
+                        fill: "#ffffff",
+                        stroke: "#2b2118",
+                        strokeWidth: "2",
+                        opacity: 1 - frame % 60 / 70,
+                        children: "Z"
+                    }),
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)("text", {
+                        x: "356",
+                        y: 60 - frame % 60 * 0.7,
+                        fontFamily: FONT,
+                        fontWeight: "1000",
+                        fontSize: "44",
+                        fill: "#ffffff",
+                        stroke: "#2b2118",
+                        strokeWidth: "2",
+                        opacity: 1 - frame % 60 / 80,
+                        children: "z"
+                    })
+                ]
+            })
+        });
+    }
+    return /*#__PURE__*/ (0,jsx_runtime.jsx)("div", {
+        style: {
+            position: 'absolute',
+            left: x - 190 * scale,
+            top: groundY - 640 * scale + bob * scale,
+            width: 380 * scale,
+            height: 640 * scale,
+            zIndex: 8
+        },
+        children: /*#__PURE__*/ (0,jsx_runtime.jsx)("svg", {
+            viewBox: "0 0 380 640",
+            width: 380 * scale,
+            height: 640 * scale,
+            children: /*#__PURE__*/ (0,jsx_runtime.jsxs)("g", {
+                transform: flip ? 'translate(380 0) scale(-1 1)' : undefined,
+                children: [
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
+                        cx: "190",
+                        cy: "626",
+                        rx: "104",
+                        ry: "14",
+                        fill: "rgba(0,0,0,0.22)"
+                    }),
+                    /*#__PURE__*/ (0,jsx_runtime.jsxs)("g", {
+                        transform: `rotate(${lean} 190 430)`,
+                        children: [
+                            /*#__PURE__*/ (0,jsx_runtime.jsxs)("g", {
+                                transform: `rotate(${legA} 168 452)`,
+                                children: [
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("line", {
+                                        x1: "168",
+                                        y1: "452",
+                                        x2: "160",
+                                        y2: "596",
+                                        stroke: pants,
+                                        strokeWidth: "34",
+                                        strokeLinecap: "round"
+                                    }),
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
+                                        cx: "150",
+                                        cy: "608",
+                                        rx: "36",
+                                        ry: "15",
+                                        fill: "#343a40"
+                                    })
+                                ]
+                            }),
+                            /*#__PURE__*/ (0,jsx_runtime.jsxs)("g", {
+                                transform: `rotate(${-legA} 214 452)`,
+                                children: [
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("line", {
+                                        x1: "214",
+                                        y1: "452",
+                                        x2: "224",
+                                        y2: "596",
+                                        stroke: pants,
+                                        strokeWidth: "34",
+                                        strokeLinecap: "round"
+                                    }),
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
+                                        cx: "236",
+                                        cy: "608",
+                                        rx: "36",
+                                        ry: "15",
+                                        fill: "#343a40"
+                                    })
+                                ]
+                            }),
+                            /*#__PURE__*/ (0,jsx_runtime.jsxs)("g", {
+                                transform: `rotate(${armA} 128 356)`,
+                                children: [
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("line", {
+                                        x1: "128",
+                                        y1: "356",
+                                        x2: "96",
+                                        y2: "482",
+                                        stroke: skin,
+                                        strokeWidth: "27",
+                                        strokeLinecap: "round"
+                                    }),
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
+                                        cx: "94",
+                                        cy: "490",
+                                        r: "19",
+                                        fill: skin
+                                    })
+                                ]
+                            }),
+                            /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                                d: "M118 470 L130 344 Q134 306 190 306 Q246 306 250 344 L262 470 Q190 490 118 470 Z",
+                                fill: shirt
+                            }),
+                            /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                                d: "M126 392 L254 392 L258 432 L122 432 Z",
+                                fill: "rgba(255,255,255,0.55)"
+                            }),
+                            /*#__PURE__*/ (0,jsx_runtime.jsxs)("g", {
+                                transform: `rotate(${-armA} 252 356)`,
+                                children: [
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("line", {
+                                        x1: "252",
+                                        y1: "356",
+                                        x2: "286",
+                                        y2: "482",
+                                        stroke: skin,
+                                        strokeWidth: "27",
+                                        strokeLinecap: "round"
+                                    }),
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
+                                        cx: "288",
+                                        cy: "490",
+                                        r: "19",
+                                        fill: skin
+                                    })
+                                ]
+                            }),
+                            hair === 'hijab' ? /*#__PURE__*/ (0,jsx_runtime.jsxs)(jsx_runtime.Fragment, {
+                                children: [
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                                        d: "M190 22 C102 22 66 96 70 188 C72 268 104 330 190 330 C276 330 308 268 310 188 C314 96 278 22 190 22 Z",
+                                        fill: hairColor
+                                    }),
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
+                                        cx: "190",
+                                        cy: "182",
+                                        rx: "88",
+                                        ry: "108",
+                                        fill: skin
+                                    }),
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                                        d: "M102 182 C102 98 142 62 190 62 C238 62 278 98 278 182 C278 116 238 88 190 88 C142 88 102 116 102 182 Z",
+                                        fill: hairColor
+                                    })
+                                ]
+                            }) : /*#__PURE__*/ (0,jsx_runtime.jsxs)(jsx_runtime.Fragment, {
+                                children: [
+                                    hair === 'ponytail' ? /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                                        d: "M268 92 Q344 130 330 250 Q300 190 262 168 Z",
+                                        fill: hairColor
+                                    }) : null,
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
+                                        cx: "84",
+                                        cy: "196",
+                                        rx: "19",
+                                        ry: "29",
+                                        fill: skin
+                                    }),
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
+                                        cx: "296",
+                                        cy: "196",
+                                        rx: "19",
+                                        ry: "29",
+                                        fill: skin
+                                    }),
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
+                                        cx: "190",
+                                        cy: "184",
+                                        rx: "106",
+                                        ry: "122",
+                                        fill: skin
+                                    }),
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                                        d: "M86 168 C82 70 132 34 190 34 C250 34 298 72 294 168 C262 104 118 104 86 168 Z",
+                                        fill: hairColor
+                                    })
+                                ]
+                            }),
+                            eyesOpen ? /*#__PURE__*/ (0,jsx_runtime.jsxs)(jsx_runtime.Fragment, {
+                                children: [
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
+                                        cx: "150",
+                                        cy: "196",
+                                        r: "10",
+                                        fill: "#2b2118"
+                                    }),
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
+                                        cx: "230",
+                                        cy: "196",
+                                        r: "10",
+                                        fill: "#2b2118"
+                                    })
+                                ]
+                            }) : /*#__PURE__*/ (0,jsx_runtime.jsxs)(jsx_runtime.Fragment, {
+                                children: [
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                                        d: "M134 196 Q150 208 166 196",
+                                        fill: "none",
+                                        stroke: "#2b2118",
+                                        strokeWidth: "7",
+                                        strokeLinecap: "round"
+                                    }),
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                                        d: "M214 196 Q230 208 246 196",
+                                        fill: "none",
+                                        stroke: "#2b2118",
+                                        strokeWidth: "7",
+                                        strokeLinecap: "round"
+                                    })
+                                ]
+                            }),
+                            /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                                d: "M128 168 L168 162 M212 162 L252 168",
+                                stroke: "#2b2118",
+                                strokeWidth: "7",
+                                strokeLinecap: "round"
+                            }),
+                            /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                                d: "M194 208 L184 234 L198 238",
+                                fill: "none",
+                                stroke: "#2b2118",
+                                strokeWidth: "5",
+                                strokeLinecap: "round"
+                            }),
+                            /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                                d: "M168 264 Q190 280 212 264",
+                                fill: "none",
+                                stroke: "#7f1d1d",
+                                strokeWidth: "7",
+                                strokeLinecap: "round"
+                            }),
+                            /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
+                                cx: "120",
+                                cy: "240",
+                                rx: "18",
+                                ry: "11",
+                                fill: "#ffa8a8",
+                                opacity: "0.75"
+                            }),
+                            /*#__PURE__*/ (0,jsx_runtime.jsx)("ellipse", {
+                                cx: "260",
+                                cy: "240",
+                                rx: "18",
+                                ry: "11",
+                                fill: "#ffa8a8",
+                                opacity: "0.75"
+                            })
+                        ]
+                    })
+                ]
+            })
+        })
+    });
+};
+const Sfx = ({ frame, from, x, y, text, size = 110 })=>{
+    const pop = (0,esm/* .interpolate */.GW)(frame, [
+        from,
+        from + 7
+    ], [
+        0,
+        1
+    ], {
+        ...clamp,
+        easing: esm/* .Easing.bezier */.GS.bezier(0.34, 1.56, 0.64, 1)
+    });
+    if (frame < from) return null;
+    return /*#__PURE__*/ (0,jsx_runtime.jsx)("div", {
+        style: {
+            position: 'absolute',
+            left: x,
+            top: y,
+            fontFamily: FONT,
+            fontSize: size,
+            fontWeight: 1000,
+            color: '#ffe600',
+            rotate: '-7deg',
+            scale: String(pop),
+            zIndex: 20,
+            textShadow: '4px 4px 0 #000, -4px 4px 0 #000, 4px -4px 0 #000, -4px -4px 0 #000'
+        },
+        children: text
+    });
+};
+const SceneWideHouse = ({ frame })=>{
+    const push = (0,esm/* .interpolate */.GW)(frame, [
+        0,
+        135
+    ], [
+        1,
+        1.14
+    ], clamp);
+    const flash = frame > 42 && frame < 48 ? 0.85 : frame > 96 && frame < 101 ? 0.7 : 0;
+    return /*#__PURE__*/ (0,jsx_runtime.jsxs)(esm/* .AbsoluteFill */.H1, {
+        style: {
+            background: 'linear-gradient(180deg,#1b2a52 0%,#364fc7 55%,#2b3a67 100%)',
+            overflow: 'hidden'
+        },
+        children: [
+            /*#__PURE__*/ (0,jsx_runtime.jsx)("div", {
+                style: {
+                    position: 'absolute',
+                    inset: 0,
+                    scale: String(push)
+                },
+                children: /*#__PURE__*/ (0,jsx_runtime.jsxs)("svg", {
+                    viewBox: "0 0 1080 1920",
+                    width: "1080",
+                    height: "1920",
+                    children: [
+                        /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
+                            cx: "880",
+                            cy: "230",
+                            r: "76",
+                            fill: "#f1f3f5",
+                            opacity: "0.9"
+                        }),
+                        /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                            d: "M120 900 L540 560 L960 900 L880 900 L880 1420 L200 1420 L200 900 Z",
+                            fill: "#8d6e63"
+                        }),
+                        /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                            d: "M70 920 L540 520 L1010 920 L920 920 L540 610 L160 920 Z",
+                            fill: "#a61e4d"
+                        }),
+                        [
+                            0,
+                            1,
+                            2,
+                            3,
+                            4,
+                            5
+                        ].map((i)=>/*#__PURE__*/ (0,jsx_runtime.jsx)("line", {
+                                x1: "215",
+                                y1: 980 + i * 74,
+                                x2: "865",
+                                y2: 980 + i * 74,
+                                stroke: "#6d4c41",
+                                strokeWidth: "8"
+                            }, i)),
+                        /*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
+                            x: "330",
+                            y: "1020",
+                            width: "190",
+                            height: "230",
+                            rx: "14",
+                            fill: "#ffd43b"
+                        }),
+                        /*#__PURE__*/ (0,jsx_runtime.jsx)("line", {
+                            x1: "425",
+                            y1: "1020",
+                            x2: "425",
+                            y2: "1250",
+                            stroke: "#8d6e63",
+                            strokeWidth: "12"
+                        }),
+                        /*#__PURE__*/ (0,jsx_runtime.jsx)("line", {
+                            x1: "330",
+                            y1: "1135",
+                            x2: "520",
+                            y2: "1135",
+                            stroke: "#8d6e63",
+                            strokeWidth: "12"
+                        }),
+                        /*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
+                            x: "620",
+                            y: "1050",
+                            width: "150",
+                            height: "370",
+                            rx: "12",
+                            fill: "#5d4037"
+                        }),
+                        /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
+                            cx: "738",
+                            cy: "1240",
+                            r: "13",
+                            fill: "#ffd43b"
+                        }),
+                        /*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
+                            x: "0",
+                            y: "1420",
+                            width: "1080",
+                            height: "500",
+                            fill: "#1e3a2f"
+                        }),
+                        /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                            d: "M430 1920 L620 1420 L760 1420 L900 1920 Z",
+                            fill: "#495057"
+                        }),
+                        [
+                            60,
+                            170,
+                            920,
+                            1010
+                        ].map((x, i)=>/*#__PURE__*/ (0,jsx_runtime.jsxs)("g", {
+                                children: [
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
+                                        x: x,
+                                        y: "1180",
+                                        width: "26",
+                                        height: "250",
+                                        fill: "#5d4037"
+                                    }),
+                                    /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
+                                        cx: x + 13,
+                                        cy: "1120",
+                                        r: "92",
+                                        fill: "#1b4332"
+                                    })
+                                ]
+                            }, i))
+                    ]
+                })
+            }),
+            /*#__PURE__*/ (0,jsx_runtime.jsx)(Rain, {
+                frame: frame
+            }),
+            /*#__PURE__*/ (0,jsx_runtime.jsx)(Sfx, {
+                frame: frame,
+                from: 44,
+                x: 500,
+                y: 300,
+                text: "JEDERR!",
+                size: 112
+            }),
+            /*#__PURE__*/ (0,jsx_runtime.jsx)("div", {
+                style: {
+                    position: 'absolute',
+                    inset: 0,
+                    backgroundColor: '#ffffff',
+                    opacity: flash,
+                    zIndex: 15
+                }
+            })
+        ]
+    });
+};
+const RoomWall = ({ chalk = false })=>/*#__PURE__*/ (0,jsx_runtime.jsxs)("svg", {
+        viewBox: "0 0 1080 1920",
+        width: "1080",
+        height: "1920",
+        style: {
+            position: 'absolute',
+            inset: 0
+        },
+        children: [
+            /*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
+                width: "1080",
+                height: "1920",
+                fill: "#6d4c41"
+            }),
+            [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8
+            ].map((i)=>/*#__PURE__*/ (0,jsx_runtime.jsx)("line", {
+                    x1: "0",
+                    y1: 180 + i * 170,
+                    x2: "1080",
+                    y2: 180 + i * 170,
+                    stroke: "#54382e",
+                    strokeWidth: "9"
+                }, i)),
+            /*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
+                x: "0",
+                y: "1450",
+                width: "1080",
+                height: "470",
+                fill: "#4e342e"
+            }),
+            /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
+                cx: "900",
+                cy: "330",
+                r: "150",
+                fill: "#ffd43b",
+                opacity: "0.28"
+            }),
+            /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
+                cx: "900",
+                cy: "330",
+                r: "52",
+                fill: "#ffe066"
+            }),
+            /*#__PURE__*/ (0,jsx_runtime.jsx)("line", {
+                x1: "900",
+                y1: "120",
+                x2: "900",
+                y2: "278",
+                stroke: "#2b2118",
+                strokeWidth: "8"
+            }),
+            chalk ? /*#__PURE__*/ (0,jsx_runtime.jsxs)("g", {
+                stroke: "#f8f9fa",
+                strokeWidth: "13",
+                strokeLinecap: "round",
+                opacity: "0.92",
+                children: [
+                    [
+                        0,
+                        1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6,
+                        7,
+                        8,
+                        9,
+                        10,
+                        11
+                    ].map((i)=>/*#__PURE__*/ (0,jsx_runtime.jsx)("line", {
+                            x1: 300 + i % 6 * 86,
+                            y1: 520 + Math.floor(i / 6) * 190,
+                            x2: 330 + i % 6 * 86,
+                            y2: 650 + Math.floor(i / 6) * 190
+                        }, i)),
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)("line", {
+                        x1: "270",
+                        y1: "650",
+                        x2: "800",
+                        y2: "540"
+                    }),
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)("line", {
+                        x1: "270",
+                        y1: "840",
+                        x2: "800",
+                        y2: "730"
+                    })
+                ]
+            }) : null
+        ]
+    });
+const ScenePan = ({ frame })=>/*#__PURE__*/ (0,jsx_runtime.jsxs)(esm/* .AbsoluteFill */.H1, {
+        style: {
+            overflow: 'hidden'
+        },
+        children: [
+            /*#__PURE__*/ (0,jsx_runtime.jsx)(RoomWall, {}),
+            /*#__PURE__*/ (0,jsx_runtime.jsx)(Person, {
+                x: 430,
+                groundY: 1450,
+                scale: 1.34,
+                frame: frame,
+                pose: "sleep",
+                skin: "#c68642",
+                shirt: "#0ca678",
+                pants: "#795548",
+                hair: "short",
+                hairColor: "#212529"
+            }),
+            /*#__PURE__*/ (0,jsx_runtime.jsx)(Person, {
+                x: 880,
+                groundY: 1450,
+                scale: 0.92,
+                frame: frame,
+                pose: "stand",
+                skin: "#e0ac69",
+                shirt: "#a61e4d",
+                pants: "#5f3dc4",
+                hair: "hijab",
+                hairColor: "#7048e8",
+                flip: true
+            }),
+            /*#__PURE__*/ (0,jsx_runtime.jsx)("svg", {
+                viewBox: "0 0 1080 1920",
+                width: "1080",
+                height: "1920",
+                style: {
+                    position: 'absolute',
+                    inset: 0,
+                    zIndex: 10
+                },
+                children: /*#__PURE__*/ (0,jsx_runtime.jsxs)("g", {
+                    transform: `rotate(${Math.sin(frame * 0.9) * 18} 760 760)`,
+                    children: [
+                        /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
+                            cx: "700",
+                            cy: "700",
+                            r: "86",
+                            fill: "#adb5bd",
+                            stroke: "#495057",
+                            strokeWidth: "10"
+                        }),
+                        /*#__PURE__*/ (0,jsx_runtime.jsx)("line", {
+                            x1: "768",
+                            y1: "756",
+                            x2: "856",
+                            y2: "846",
+                            stroke: "#495057",
+                            strokeWidth: "26",
+                            strokeLinecap: "round"
+                        })
+                    ]
+                })
+            }),
+            /*#__PURE__*/ (0,jsx_runtime.jsx)(Sfx, {
+                frame: frame,
+                from: 150,
+                x: 90,
+                y: 430,
+                text: "DOR! DOR!",
+                size: 104
+            }),
+            /*#__PURE__*/ (0,jsx_runtime.jsx)(Sfx, {
+                frame: frame,
+                from: 212,
+                x: 560,
+                y: 300,
+                text: "BREMM!",
+                size: 104
+            })
+        ]
+    });
+const SceneChalk = ({ frame })=>{
+    const push = (0,esm/* .interpolate */.GW)(frame, [
+        270,
+        400
+    ], [
+        1,
+        1.16
+    ], clamp);
+    return /*#__PURE__*/ (0,jsx_runtime.jsxs)(esm/* .AbsoluteFill */.H1, {
+        style: {
+            overflow: 'hidden'
+        },
+        children: [
+            /*#__PURE__*/ (0,jsx_runtime.jsx)("div", {
+                style: {
+                    position: 'absolute',
+                    inset: 0,
+                    scale: String(push)
+                },
+                children: /*#__PURE__*/ (0,jsx_runtime.jsx)(RoomWall, {
+                    chalk: true
+                })
+            }),
+            /*#__PURE__*/ (0,jsx_runtime.jsx)("div", {
+                style: {
+                    position: 'absolute',
+                    left: -170,
+                    bottom: -60,
+                    width: 620,
+                    height: 900,
+                    zIndex: 9
+                },
+                children: /*#__PURE__*/ (0,jsx_runtime.jsxs)("svg", {
+                    viewBox: "0 0 620 900",
+                    width: "620",
+                    height: "900",
+                    children: [
+                        /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                            d: "M310 30 C150 30 70 190 82 420 C90 600 150 760 310 760 C470 760 530 600 538 420 C550 190 470 30 310 30 Z",
+                            fill: "#7048e8"
+                        }),
+                        /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                            d: "M310 30 C190 30 120 150 108 340 C170 190 450 190 512 340 C500 150 430 30 310 30 Z",
+                            fill: "#845ef7"
+                        }),
+                        /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                            d: "M90 900 L130 700 Q310 620 490 700 L530 900 Z",
+                            fill: "#a61e4d"
+                        })
+                    ]
+                })
+            }),
+            /*#__PURE__*/ (0,jsx_runtime.jsx)(Person, {
+                x: 760,
+                groundY: 1490,
+                scale: 0.98,
+                frame: frame,
+                pose: "sleep",
+                skin: "#c68642",
+                shirt: "#0ca678",
+                pants: "#795548",
+                hair: "short",
+                hairColor: "#212529"
+            })
+        ]
+    });
+};
+const SceneLowAngle = ({ frame })=>{
+    const awake = frame >= 492;
+    return /*#__PURE__*/ (0,jsx_runtime.jsxs)(esm/* .AbsoluteFill */.H1, {
+        style: {
+            overflow: 'hidden',
+            backgroundColor: '#3b2f4a'
+        },
+        children: [
+            /*#__PURE__*/ (0,jsx_runtime.jsx)(RoomWall, {}),
+            /*#__PURE__*/ (0,jsx_runtime.jsxs)("svg", {
+                viewBox: "0 0 1080 1920",
+                width: "1080",
+                height: "1920",
+                style: {
+                    position: 'absolute',
+                    inset: 0
+                },
+                children: [
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
+                        x: "690",
+                        y: "430",
+                        width: "300",
+                        height: "880",
+                        rx: "18",
+                        fill: "#2b2118"
+                    }),
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
+                        x: "716",
+                        y: "456",
+                        width: "248",
+                        height: "854",
+                        rx: "12",
+                        fill: "#ffe8cc",
+                        opacity: "0.92"
+                    })
+                ]
+            }),
+            /*#__PURE__*/ (0,jsx_runtime.jsx)(Person, {
+                x: 840,
+                groundY: 1310,
+                scale: 0.78,
+                frame: frame,
+                pose: "stand",
+                skin: "#f1c27d",
+                shirt: "#ffd43b",
+                pants: "#ff8787",
+                hair: "ponytail",
+                hairColor: "#212529",
+                flip: true
+            }),
+            /*#__PURE__*/ (0,jsx_runtime.jsx)(Person, {
+                x: 390,
+                groundY: 1600,
+                scale: 1.58,
+                frame: frame,
+                pose: "sleep",
+                skin: "#c68642",
+                shirt: "#0ca678",
+                pants: "#795548",
+                hair: "short",
+                hairColor: "#212529"
+            }),
+            awake ? /*#__PURE__*/ (0,jsx_runtime.jsx)(Sfx, {
+                frame: frame,
+                from: 492,
+                x: 300,
+                y: 520,
+                text: "!",
+                size: 190
+            }) : null
+        ]
+    });
+};
+const SceneRun = ({ frame })=>{
+    const local = frame - 525;
+    const bgShift = -(local * 16) % 540;
+    return /*#__PURE__*/ (0,jsx_runtime.jsxs)(esm/* .AbsoluteFill */.H1, {
+        style: {
+            overflow: 'hidden',
+            backgroundColor: '#5d4037'
+        },
+        children: [
+            /*#__PURE__*/ (0,jsx_runtime.jsxs)("svg", {
+                viewBox: "0 0 1080 1920",
+                width: "1080",
+                height: "1920",
+                style: {
+                    position: 'absolute',
+                    inset: 0
+                },
+                children: [
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
+                        width: "1080",
+                        height: "1920",
+                        fill: "#6d4c41"
+                    }),
+                    [
+                        0,
+                        1,
+                        2,
+                        3
+                    ].map((i)=>/*#__PURE__*/ (0,jsx_runtime.jsxs)("g", {
+                            transform: `translate(${bgShift + i * 540} 0)`,
+                            children: [
+                                /*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
+                                    x: "90",
+                                    y: "520",
+                                    width: "270",
+                                    height: "820",
+                                    rx: "16",
+                                    fill: "#4e342e"
+                                }),
+                                /*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
+                                    x: "118",
+                                    y: "548",
+                                    width: "214",
+                                    height: "792",
+                                    rx: "10",
+                                    fill: "#ffe8cc",
+                                    opacity: "0.85"
+                                }),
+                                /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
+                                    cx: "450",
+                                    cy: "430",
+                                    r: "44",
+                                    fill: "#ffe066"
+                                }),
+                                /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
+                                    cx: "450",
+                                    cy: "430",
+                                    r: "110",
+                                    fill: "#ffd43b",
+                                    opacity: "0.22"
+                                })
+                            ]
+                        }, i)),
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
+                        x: "0",
+                        y: "1340",
+                        width: "1080",
+                        height: "580",
+                        fill: "#3e2723"
+                    }),
+                    [
+                        0,
+                        1,
+                        2,
+                        3,
+                        4,
+                        5
+                    ].map((i)=>/*#__PURE__*/ (0,jsx_runtime.jsx)("line", {
+                            x1: bgShift * 1.6 + i * 360,
+                            y1: "1920",
+                            x2: bgShift * 1.6 + i * 360 + 190,
+                            y2: "1340",
+                            stroke: "#5d4037",
+                            strokeWidth: "14"
+                        }, i))
+                ]
+            }),
+            /*#__PURE__*/ (0,jsx_runtime.jsx)(Person, {
+                x: 500,
+                groundY: 1460,
+                scale: 1.12,
+                frame: frame,
+                pose: "run",
+                skin: "#c68642",
+                shirt: "#0ca678",
+                pants: "#795548",
+                hair: "short",
+                hairColor: "#212529"
+            }),
+            /*#__PURE__*/ (0,jsx_runtime.jsx)(Sfx, {
+                frame: frame,
+                from: 545,
+                x: 650,
+                y: 560,
+                text: "SINTA!",
+                size: 96
+            })
+        ]
+    });
+};
+const SceneHug = ({ frame })=>{
+    const push = (0,esm/* .interpolate */.GW)(frame, [
+        665,
+        815
+    ], [
+        1.08,
+        1.22
+    ], clamp);
+    return /*#__PURE__*/ (0,jsx_runtime.jsxs)(esm/* .AbsoluteFill */.H1, {
+        style: {
+            overflow: 'hidden',
+            backgroundColor: '#4a3b63'
+        },
+        children: [
+            /*#__PURE__*/ (0,jsx_runtime.jsxs)("div", {
+                style: {
+                    position: 'absolute',
+                    inset: 0,
+                    scale: String(push)
+                },
+                children: [
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)(RoomWall, {
+                        chalk: true
+                    }),
+                    /*#__PURE__*/ (0,jsx_runtime.jsxs)("svg", {
+                        viewBox: "0 0 1080 1920",
+                        width: "1080",
+                        height: "1920",
+                        style: {
+                            position: 'absolute',
+                            inset: 0
+                        },
+                        children: [
+                            /*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
+                                x: "120",
+                                y: "1180",
+                                width: "840",
+                                height: "210",
+                                rx: "36",
+                                fill: "#9775fa"
+                            }),
+                            /*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
+                                x: "170",
+                                y: "1100",
+                                width: "300",
+                                height: "130",
+                                rx: "48",
+                                fill: "#e5dbff"
+                            })
+                        ]
+                    }),
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)(Person, {
+                        x: 430,
+                        groundY: 1420,
+                        scale: 1.02,
+                        frame: frame,
+                        pose: "stand",
+                        skin: "#c68642",
+                        shirt: "#0ca678",
+                        pants: "#795548",
+                        hair: "short",
+                        hairColor: "#212529"
+                    }),
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)(Person, {
+                        x: 690,
+                        groundY: 1400,
+                        scale: 0.82,
+                        frame: frame,
+                        pose: "stand",
+                        skin: "#f1c27d",
+                        shirt: "#ffd43b",
+                        pants: "#ff8787",
+                        hair: "ponytail",
+                        hairColor: "#212529",
+                        flip: true
+                    })
+                ]
+            }),
+            /*#__PURE__*/ (0,jsx_runtime.jsx)("div", {
+                style: {
+                    position: 'absolute',
+                    top: 360,
+                    left: 0,
+                    width: 1080,
+                    textAlign: 'center',
+                    fontSize: 92,
+                    zIndex: 15
+                },
+                children: "\uD83E\uDD0D"
+            })
+        ]
+    });
+};
+const SceneMorningWalk = ({ frame })=>{
+    const local = frame - 815;
+    const far = -(local * 3) % 720;
+    const mid = -(local * 8) % 620;
+    const near = -(local * 17) % 480;
+    return /*#__PURE__*/ (0,jsx_runtime.jsxs)(esm/* .AbsoluteFill */.H1, {
+        style: {
+            overflow: 'hidden',
+            background: 'linear-gradient(180deg,#ffe8cc 0%,#a5d8ff 45%,#d3f9d8 100%)'
+        },
+        children: [
+            /*#__PURE__*/ (0,jsx_runtime.jsxs)("svg", {
+                viewBox: "0 0 1080 1920",
+                width: "1080",
+                height: "1920",
+                style: {
+                    position: 'absolute',
+                    inset: 0
+                },
+                children: [
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
+                        cx: "880",
+                        cy: "250",
+                        r: "92",
+                        fill: "#ffd43b"
+                    }),
+                    [
+                        0,
+                        1,
+                        2
+                    ].map((i)=>/*#__PURE__*/ (0,jsx_runtime.jsxs)("g", {
+                            transform: `translate(${far + i * 720} 0)`,
+                            opacity: "0.75",
+                            children: [
+                                /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                                    d: "M40 980 L300 760 L560 980 L500 980 L500 1240 L100 1240 L100 980 Z",
+                                    fill: "#fab005"
+                                }),
+                                /*#__PURE__*/ (0,jsx_runtime.jsx)("path", {
+                                    d: "M10 990 L300 730 L590 990 L500 990 L300 800 L100 990 Z",
+                                    fill: "#e8590c"
+                                })
+                            ]
+                        }, `far-${i}`)),
+                    [
+                        0,
+                        1,
+                        2
+                    ].map((i)=>/*#__PURE__*/ (0,jsx_runtime.jsxs)("g", {
+                            transform: `translate(${mid + i * 620} 0)`,
+                            children: [
+                                /*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
+                                    x: "240",
+                                    y: "1050",
+                                    width: "34",
+                                    height: "300",
+                                    fill: "#795548"
+                                }),
+                                /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
+                                    cx: "257",
+                                    cy: "980",
+                                    r: "128",
+                                    fill: "#2f9e44"
+                                }),
+                                /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
+                                    cx: "170",
+                                    cy: "1040",
+                                    r: "88",
+                                    fill: "#37b24d"
+                                }),
+                                /*#__PURE__*/ (0,jsx_runtime.jsx)("circle", {
+                                    cx: "350",
+                                    cy: "1040",
+                                    r: "88",
+                                    fill: "#40c057"
+                                })
+                            ]
+                        }, `mid-${i}`)),
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
+                        x: "0",
+                        y: "1350",
+                        width: "1080",
+                        height: "570",
+                        fill: "#868e96"
+                    }),
+                    [
+                        0,
+                        1,
+                        2,
+                        3
+                    ].map((i)=>/*#__PURE__*/ (0,jsx_runtime.jsx)("rect", {
+                            x: near + i * 480,
+                            y: "1600",
+                            width: "220",
+                            height: "24",
+                            rx: "12",
+                            fill: "#f8f9fa"
+                        }, `near-${i}`))
+                ]
+            }),
+            /*#__PURE__*/ (0,jsx_runtime.jsx)(Person, {
+                x: 420,
+                groundY: 1500,
+                scale: 1.08,
+                frame: frame,
+                pose: "walk",
+                skin: "#c68642",
+                shirt: "#0ca678",
+                pants: "#795548",
+                hair: "short",
+                hairColor: "#212529"
+            }),
+            /*#__PURE__*/ (0,jsx_runtime.jsx)(Person, {
+                x: 680,
+                groundY: 1500,
+                scale: 0.84,
+                frame: frame,
+                pose: "walk",
+                skin: "#f1c27d",
+                shirt: "#ffd43b",
+                pants: "#ff8787",
+                hair: "ponytail",
+                hairColor: "#212529"
+            })
+        ]
+    });
+};
+const CinematicAyah = ()=>{
+    const frame = (0,esm/* .useCurrentFrame */.UC)();
+    return /*#__PURE__*/ (0,jsx_runtime.jsxs)(esm/* .AbsoluteFill */.H1, {
+        style: {
+            fontFamily: FONT,
+            overflow: 'hidden',
+            backgroundColor: '#1b2a52'
+        },
+        children: [
+            /*#__PURE__*/ (0,jsx_runtime.jsx)(Audio, {
+                src: (0,esm/* .staticFile */.dQ)('audio/narasi-ayah.mp3'),
+                from: 6
+            }),
+            frame < 135 ? /*#__PURE__*/ (0,jsx_runtime.jsx)(SceneWideHouse, {
+                frame: frame
+            }) : null,
+            frame >= 135 && frame < 270 ? /*#__PURE__*/ (0,jsx_runtime.jsx)(ScenePan, {
+                frame: frame
+            }) : null,
+            frame >= 270 && frame < 400 ? /*#__PURE__*/ (0,jsx_runtime.jsx)(SceneChalk, {
+                frame: frame
+            }) : null,
+            frame >= 400 && frame < 525 ? /*#__PURE__*/ (0,jsx_runtime.jsx)(SceneLowAngle, {
+                frame: frame
+            }) : null,
+            frame >= 525 && frame < 665 ? /*#__PURE__*/ (0,jsx_runtime.jsx)(SceneRun, {
+                frame: frame
+            }) : null,
+            frame >= 665 && frame < 815 ? /*#__PURE__*/ (0,jsx_runtime.jsx)(SceneHug, {
+                frame: frame
+            }) : null,
+            frame >= 815 ? /*#__PURE__*/ (0,jsx_runtime.jsx)(SceneMorningWalk, {
+                frame: frame
+            }) : null,
+            /*#__PURE__*/ (0,jsx_runtime.jsx)(Subtitle, {
+                frame: frame
+            }),
+            /*#__PURE__*/ (0,jsx_runtime.jsxs)("div", {
+                style: {
+                    position: 'absolute',
+                    top: 48,
+                    right: 48,
+                    width: 112,
+                    height: 112,
+                    borderRadius: '50%',
+                    backgroundColor: '#e8590c',
+                    border: '5px solid #2b2118',
+                    color: '#fff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    textAlign: 'center',
+                    fontSize: 29,
+                    fontWeight: 1000,
+                    lineHeight: 1.05,
+                    zIndex: 40
+                },
+                children: [
+                    "GLANG",
+                    /*#__PURE__*/ (0,jsx_runtime.jsx)("br", {}),
+                    "GLONG"
+                ]
+            })
+        ]
+    });
+};
+
 ;// CONCATENATED MODULE: ./src/GlangGlong.tsx
 
 
@@ -29539,9 +30964,9 @@ const LINES = [
         color: '#e8590c'
     }
 ];
-const FONT = "'Noto Sans', Arial, sans-serif";
+const GlangGlong_FONT = "'Noto Sans', Arial, sans-serif";
 const OUTLINE = '#2b2118';
-const clamp = {
+const GlangGlong_clamp = {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp'
 };
@@ -29554,7 +30979,7 @@ const Character = ({ x, groundY, active, frame, enterFrom, skin, shirt, headCove
         enterFrom,
         0
     ], {
-        ...clamp,
+        ...GlangGlong_clamp,
         easing: esm/* .Easing.bezier */.GS.bezier(0.22, 1, 0.36, 1)
     });
     // Limited animation: movements step every few frames instead of gliding.
@@ -29959,7 +31384,7 @@ const NameTag = ({ x, y, label, color, active })=>/*#__PURE__*/ (0,jsx_runtime.j
                 backgroundColor: active ? color : 'rgba(255,255,255,0.92)',
                 color: active ? '#ffffff' : '#263238',
                 border: `4px solid ${OUTLINE}`,
-                fontFamily: FONT,
+                fontFamily: GlangGlong_FONT,
                 fontWeight: 900,
                 fontSize: 29,
                 whiteSpace: 'nowrap',
@@ -30064,7 +31489,7 @@ const Cart = ()=>/*#__PURE__*/ (0,jsx_runtime.jsx)("div", {
                     x: "300",
                     y: "386",
                     textAnchor: "middle",
-                    fontFamily: FONT,
+                    fontFamily: GlangGlong_FONT,
                     fontWeight: "900",
                     fontSize: "38",
                     fill: "#5d4037",
@@ -30233,7 +31658,7 @@ const GlangGlong = ({ title })=>{
     });
     return /*#__PURE__*/ (0,jsx_runtime.jsxs)(esm/* .AbsoluteFill */.H1, {
         style: {
-            fontFamily: FONT,
+            fontFamily: GlangGlong_FONT,
             overflow: 'hidden'
         },
         children: [
@@ -30431,19 +31856,30 @@ const GlangGlong = ({ title })=>{
 
 
 
+
 const RemotionRoot = ()=>{
-    return /*#__PURE__*/ (0,jsx_runtime.jsx)(jsx_runtime.Fragment, {
-        children: /*#__PURE__*/ (0,jsx_runtime.jsx)(esm/* .Composition */.BO, {
-            id: "GlangGlongTemplate",
-            component: GlangGlong,
-            durationInFrames: 555,
-            fps: 30,
-            width: 1080,
-            height: 1920,
-            defaultProps: {
-                title: 'GLANG GLONG'
-            }
-        })
+    return /*#__PURE__*/ (0,jsx_runtime.jsxs)(jsx_runtime.Fragment, {
+        children: [
+            /*#__PURE__*/ (0,jsx_runtime.jsx)(esm/* .Composition */.BO, {
+                id: "GlangGlongTemplate",
+                component: GlangGlong,
+                durationInFrames: 555,
+                fps: 30,
+                width: 1080,
+                height: 1920,
+                defaultProps: {
+                    title: 'GLANG GLONG'
+                }
+            }),
+            /*#__PURE__*/ (0,jsx_runtime.jsx)(esm/* .Composition */.BO, {
+                id: "CinematicAyah",
+                component: CinematicAyah,
+                durationInFrames: 930,
+                fps: 30,
+                width: 1080,
+                height: 1920
+            })
+        ]
     });
 };
 
@@ -105233,7 +106669,7 @@ __webpack_require__.u = (chunkId) => {
 })();
 // webpack/runtime/get_full_hash
 (() => {
-__webpack_require__.h = () => ("07a3f9a23a96352e")
+__webpack_require__.h = () => ("03a7968c7a0a9884")
 })();
 // webpack/runtime/global
 (() => {
@@ -105451,7 +106887,7 @@ jsonpChunkLoadingGlobal.push = __rspack_jsonp.bind(null, jsonpChunkLoadingGlobal
 // Load entry module and return exports
 __webpack_require__(6507);
 __webpack_require__(3999);
-__webpack_require__(3058);
+__webpack_require__(6030);
 __webpack_require__(3610);
 var __webpack_exports__ = __webpack_require__(3482);
 })()
