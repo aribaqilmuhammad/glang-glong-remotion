@@ -1,0 +1,39 @@
+name: Deploy Remotion studio
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'main'
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    name: Render video
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: install packages
+        run: npm i
+
+      - name: Decode voiceover audio
+        run: node scripts/decode-audio.mjs
+
+      - name: Bundle Studio
+        run: npx remotion bundle
+
+      - name: Deploy Studio
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          folder: build
